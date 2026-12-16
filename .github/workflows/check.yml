@@ -1,0 +1,33 @@
+name: Check PartyUp
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  web:
+    timeout-minutes: 25
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+      - run: flutter pub get && flutter analyze && flutter test
+        working-directory: mobile
+      - run: flutter build web --base-href /companion/ --no-web-resources-cdn
+        working-directory: mobile
+      - run: npm ci
+      - run: npm run seed
+      - run: node companion.mjs
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
